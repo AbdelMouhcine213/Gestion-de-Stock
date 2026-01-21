@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>لوحة التحكم</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d6efd">
+
+<style>
+/* ================== الأساس ================== */
+body{
+    margin:0;
+    direction:rtl;
+    font-family:"Comic Sans MS", Arial;
+    background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    color:white;
+}
+
+/* ================== العنوان ================== */
+header{
+    padding:25px;
+    text-align:center;
+    font-size:34px;
+    font-weight:bold;
+    background:rgba(0,0,0,0.3);
+    box-shadow:0 0 25px #00eaff;
+    text-shadow:0 0 10px #00eaff;
+}
+
+/* ================== الحاوية ================== */
+.container{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:30px;
+    padding:40px;
+    max-width:1100px;
+    margin:auto;
+}
+
+/* ================== البطاقات ================== */
+.card{
+    background:rgba(0,0,0,0.4);
+    border-radius:20px;
+    padding:35px 20px;
+    text-align:center;
+    cursor:pointer;
+    transition:.3s;
+    box-shadow:
+        0 0 10px rgba(0,234,255,.6),
+        inset 0 0 10px rgba(0,234,255,.4);
+}
+
+.card:hover{
+    transform:translateY(-8px) scale(1.03);
+    box-shadow:
+        0 0 25px #00eaff,
+        inset 0 0 20px #00eaff;
+}
+
+/* ================== الأيقونات ================== */
+.icon{
+    font-size:55px;
+    margin-bottom:15px;
+    text-shadow:0 0 15px currentColor;
+}
+
+/* ================== النص ================== */
+.card h3{
+    font-size:24px;
+    margin:0;
+}
+
+/* ================== ألوان خاصة ================== */
+.sales{ color:#00ffcc; }
+.stock{ color:#ffd700; }
+.buy{ color:#00ff6a; }
+.stats{ color:#ff6bff; }
+.settings{ color:#ff944d; }
+
+/* ================== الفوتر ================== */
+footer{
+    text-align:center;
+    padding:15px;
+    opacity:.8;
+    font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+<header>📊 نظام إدارة المخزون والمبيعات</header>
+
+<div class="container">
+
+    <div class="card sales" onclick="go('sales.html')">
+        <div class="icon">🛒</div>
+        <h3>المبيعات</h3>
+    </div>
+
+    <div class="card stock" onclick="go('stock.html')">
+        <div class="icon">📦</div>
+        <h3>المخزون</h3>
+    </div>
+
+    <div class="card buy" onclick="go('achats.html')">
+        <div class="icon">🧾</div>
+        <h3>المشتريات</h3>
+    </div>
+
+    <div class="card stats" onclick="go('stats.html')">
+        <div class="icon">📈</div>
+        <h3>الإحصائيات</h3>
+    </div>
+
+    <div class="card settings" onclick="go('settings.html')">
+        <div class="icon">⚙️</div>
+        <h3>الإعدادات</h3>
+    </div>
+
+</div>
+
+<footer>
+    © تطبيق إدارة تجاري — واجهة احترافية
+</footer>
+
+<script>
+function go(page){
+    window.location.href = page;
+}
+</script>
+
+</body>
+</html>

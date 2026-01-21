@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💰 واجهة المبيعات</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#28a745">
+
+<style>
+body{
+    margin:0;
+    font-family:'Comic Sans MS', Arial;
+    direction:rtl;
+    background:#050b18;
+    color:white;
+}
+header{
+    background:#28a745;
+    padding:20px;
+    text-align:center;
+    font-size:32px;
+    font-weight:bold;
+    box-shadow:0 0 25px #28a745;
+}
+
+/* الحاوية */
+.container{
+    padding:20px;
+    max-width:1100px;
+    margin:auto;
+    display:flex;
+    flex-direction:column;
+    gap:20px;
+}
+
+/* بطاقة المجموع */
+.total-box{
+    padding:20px;
+    font-size:48px;
+    font-weight:bold;
+    text-align:center;
+    background:#00ff88;
+    color:black;
+    border-radius:15px;
+    box-shadow:0 0 20px #00ff88, inset 0 0 10px #00ff88;
+}
+
+/* الإدخالات */
+.flex{
+    display:flex;
+    gap:20px;
+    flex-wrap:wrap;
+}
+.card{
+    background:#0f1b2e;
+    border-radius:20px;
+    padding:20px;
+    box-shadow:0 0 15px rgba(0,255,150,.4), inset 0 0 10px rgba(0,255,150,.2);
+    flex:1;
+}
+input{
+    width:100%;
+    padding:14px;
+    font-size:20px;
+    border-radius:10px;
+    border:none;
+    margin-bottom:10px;
+}
+
+/* البحث */
+.search{position:relative;}
+.suggestions{
+    position:absolute;
+    background:white;
+    width:100%;
+    border-radius:10px;
+    z-index:1000;
+    max-height:200px;
+    overflow-y:auto;
+    color:black;
+}
+.suggestions div{
+    padding:12px;
+    cursor:pointer;
+}
+.suggestions div:hover{background:#eee;}
+
+/* الأزرار */
+.btn{
+    padding:14px;
+    font-size:20px;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    width:100%;
+    margin-top:10px;
+}
+.scan{ background:#ffc107; color:black; }
+.add{ background:#17a2b8; }
+.save{ background:#28a745; }
+.delete{ background:#dc3545; border:none; padding:6px 10px; border-radius:6px; cursor:pointer; }
+
+/* الكاميرا */
+video{
+    width:100%;
+    max-height:260px;
+    border-radius:15px;
+    display:none;
+    box-shadow:0 0 20px #00ffff;
+}
+
+/* الجدول */
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:15px;
+    background:#0b1628;
+    font-size:18px;
+}
+th,td{
+    border:1px solid #333;
+    padding:10px;
+    text-align:center;
+}
+th{background:#28a745;}
+td input{
+    width:70px;
+    font-size:16px;
+}
+</style>
+</head>
+
+<body>
+<header>💰 واجهة المبيعات</header>
+
+<div class="container">
+
+<div class="total-box" id="total">0</div>
+
+<div class="flex">
+
+    <!-- إدخال المنتج -->
+    <div class="card">
+        <button class="btn scan" onclick="startScanner()">📷 قارئ الباركود</button>
+        <video id="camera"></video>
+
+        <input id="barcode" placeholder="📦 الباركود">
+        <div class="search">
+            <input id="productSearch" placeholder="🧾 اسم المنتج">
+            <div id="suggestions" class="suggestions"></div>
+        </div>
+        <input id="price" placeholder="💵 سعر البيع" readonly>
+        <input id="qty" type="number" placeholder="📦 الكمية">
+
+        <button class="btn add" onclick="addSale()">➕ إضافة</button>
+    </div>
+</div>
+
+<!-- الجدول -->
+<div class="card">
+<table>
+<thead>
+<tr>
+<th>المنتج</th>
+<th>السعر</th>
+<th>الكمية</th>
+<th>المجموع</th>
+<th>حذف</th>
+</tr>
+</thead>
+<tbody id="tbody"></tbody>
+</table>
+
+<button class="btn save" onclick="saveSale()">💾 حفظ البيع</button>
+</div>
+
+</div>
+
+<audio id="beep">
+<source src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YRAAAAAA//8AAP//AAD//wAA">
+</audio>
+
+<script>
+let stock = JSON.parse(localStorage.getItem("stock")) || [];
+let sales = [];
+const tbody = document.getElementById("tbody");
+const beep = document.getElementById("beep");
+let video = document.getElementById("camera");
+
+/* ================= قارئ الباركود ================= */
+async function startScanner(){
+    if(!('BarcodeDetector' in window)){
+        alert("الهاتف لا يدعم قارئ الباركود");
+        return;
+    }
+    const detector = new BarcodeDetector({formats:['ean_13','code_128','qr_code']});
+    const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+    video.srcObject = stream;
+    video.play();
+    video.style.display="block";
+    scanLoop(detector);
+}
+
+async function scanLoop(detector){
+    const codes = await detector.detect(video);
+    if(codes.length){
+        stopScanner();
+        beep.play();
+        onBarcode(codes[0].rawValue);
+        return;
+    }
+    requestAnimationFrame(()=>scanLoop(detector));
+}
+
+function stopScanner(){
+    video.srcObject.getTracks().forEach(t=>t.stop());
+    video.style.display="none";
+}
+
+function onBarcode(code){
+    document.getElementById("barcode").value = code;
+    let p = stock.find(x=>x.barcode === code);
+    if(!p){
+        alert("المنتج غير موجود في المخزون");
+        return;
+    }
+    document.getElementById("productSearch").value = p.name;
+    document.getElementById("price").value = p.sell;
+}
+
+/* ================= إكمال تلقائي باسم المنتج ================= */
+const productInput = document.getElementById("productSearch");
+const suggestions = document.getElementById("suggestions");
+const priceInput = document.getElementById("price");
+
+productInput.addEventListener("input", function(){
+    let value = this.value.trim().toLowerCase();
+    suggestions.innerHTML = "";
+    if(!value) return;
+
+    stock.forEach(p=>{
+        if(p.name.toLowerCase().startsWith(value) && p.qtyLeft > 0){
+            let div = document.createElement("div");
+            div.textContent = p.name + " (متبقي: " + p.qtyLeft + ")";
+            div.onclick = ()=>{
+                productInput.value = p.name;
+                priceInput.value = p.sell;
+                suggestions.innerHTML="";
+            };
+            suggestions.appendChild(div);
+        }
+    });
+});
+
+/* ================= إضافة للبيع ================= */
+function addSale(){
+    let name = productInput.value;
+    let qtyVal = Number(document.getElementById("qty").value);
+
+    let product = stock.find(p=>p.name===name);
+
+    if(!product || qtyVal<=0){
+        alert("بيانات غير صحيحة");
+        return;
+    }
+    if(qtyVal > product.qtyLeft){
+        alert("الكمية غير متوفرة");
+        return;
+    }
+
+    sales.push({
+        name,
+        price:product.sell,
+        qty:qtyVal
+    });
+
+    render();
+    document.querySelectorAll("#barcode, #productSearch, #price, #qty").forEach(i=>i.value="");
+}
+
+/* ================= عرض الجدول ================= */
+function render(){
+    tbody.innerHTML="";
+    let total=0;
+    sales.forEach((s,i)=>{
+        let sum = s.price * s.qty;
+        total += sum;
+
+        let tr = document.createElement("tr");
+        tr.innerHTML = `
+<td>${s.name}</td>
+<td><input type="number" value="${s.price}" onchange="updatePrice(${i},this.value)"></td>
+<td><input type="number" value="${s.qty}" onchange="updateQty(${i},this.value)"></td>
+<td>${sum}</td>
+<td><button class="delete" onclick="del(${i})">❌</button></td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    document.getElementById("total").textContent = total;
+}
+
+function updatePrice(i,val){
+    sales[i].price = Number(val);
+    render();
+}
+function updateQty(i,val){
+    let product = stock.find(p=>p.name===sales[i].name);
+    val = Number(val);
+    if(val<=0 || val>product.qtyLeft){
+        alert("كمية غير صحيحة");
+        render();
+        return;
+    }
+    sales[i].qty = val;
+    render();
+}
+
+function del(i){
+    sales.splice(i,1);
+    render();
+}
+
+/* ================= حفظ البيع ================= */
+function saveSale(){
+    if(!sales.length){ alert("لا توجد مبيعات"); return; }
+
+    let history = JSON.parse(localStorage.getItem("salesHistory")) || [];
+
+    sales.forEach(s=>{
+        let p = stock.find(x=>x.name===s.name);
+        if(p) p.qtyLeft -= s.qty;
+        history.push({
+            name:s.name,
+            qty:s.qty,
+            price:s.price,
+            date:new Date().toISOString().split("T")[0]
+        });
+    });
+
+    localStorage.setItem("stock", JSON.stringify(stock));
+    localStorage.setItem("salesHistory", JSON.stringify(history));
+
+    alert("✅ تم حفظ البيع");
+    sales=[];
+    render();
+}
+</script>
+</body>
+</html>
